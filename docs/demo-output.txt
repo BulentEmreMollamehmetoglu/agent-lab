@@ -1,0 +1,5 @@
+Transient failure: awaiting_approval attempts [1, 2, 1, 1]
+Approved local export: synthetic-local-export
+Invalid citation: failed review attempts 2
+Operator recovery: awaiting_approval manual retries 1
+Recorded provider attempts: 0
