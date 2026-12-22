@@ -1,20 +1,45 @@
-from tempfile import TemporaryDirectory
 from pathlib import Path
-from lab import Lab,ROLES
+from tempfile import TemporaryDirectory
+
+from lab import Lab, ROLES
+
+
 def drain(lab):
     for _ in range(20):
-        if not any([lab.step(role) for role in ROLES]):return
+        if not any([lab.step(role) for role in ROLES]):
+            return
     raise RuntimeError("Demo queue did not converge")
-if __name__=="__main__":
-    with TemporaryDirectory() as d:
-        lab=Lab(Path(d)/"demo.db")
-        one=lab.submit("reliable-apis","research_once")
-        drain(lab);one=lab.get(one["id"])
-        print("Transient failure:",one["status"],"attempts",[j["attempt"] for j in one["jobs"]])
-        lab.review(one["id"],one["etag"],"approve","Demo operator")
-        print("Approved local export:",lab.export(one["id"])["mode"])
-        second=lab.submit("agent-guardrails","bad_citation");drain(lab);second=lab.get(second["id"])
-        print("Invalid citation:",second["status"],"review attempts",second["jobs"][3]["attempt"])
-        lab.retry(second["id"]);drain(lab);second=lab.get(second["id"])
-        print("Operator recovery:",second["status"],"manual retries",second["manual_retries"])
-        print("Recorded provider attempts:",lab.metrics()["model_calls"])
+
+
+def check(label, actual, expected):
+    if actual != expected:
+        raise RuntimeError(f"{label}: expected {expected!r}, got {actual!r}")
+    print(f"PASS {label}: {actual}")
+
+
+def main():
+    with TemporaryDirectory() as directory:
+        lab = Lab(Path(directory) / "demo.db")
+        first = lab.submit("reliable-apis", "research_once")
+        drain(lab)
+        first = lab.get(first["id"])
+        check("Transient failure", first["status"], "awaiting_approval")
+        check("Stage attempts", [job["attempt"] for job in first["jobs"]], [1, 2, 1, 1])
+        lab.review(first["id"], first["etag"], "approve", "Demo operator")
+        check("Approved local export", lab.export(first["id"])["mode"], "synthetic-local-export")
+
+        second = lab.submit("agent-guardrails", "bad_citation")
+        drain(lab)
+        second = lab.get(second["id"])
+        check("Invalid citation", second["status"], "failed")
+        check("Review attempts", second["jobs"][3]["attempt"], 2)
+        lab.retry(second["id"])
+        drain(lab)
+        second = lab.get(second["id"])
+        check("Operator recovery", second["status"], "awaiting_approval")
+        check("Manual retries", second["manual_retries"], 1)
+        check("Recorded provider attempts", lab.metrics()["model_calls"], 0)
+
+
+if __name__ == "__main__":
+    main()

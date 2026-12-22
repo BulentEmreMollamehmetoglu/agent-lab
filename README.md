@@ -4,6 +4,10 @@
 
 Plan, research, draft and review a synthetic YouTube educational topic. Each role consumes a durable checkpoint, works only when a stage is queued and hands its result to the next role. If a worker fails, the scheduler retries within a fixed budget; a reviewer rejects unsupported citations. A person decides whether to export the final draft locally. This is an original agent-assisted portfolio prototype, not a real YouTube automation service.
 
+## 60-second interview demo
+
+Run `python demo.py` in fixture mode: it exits nonzero if any claimed outcome changes. Then open the dashboard and replay the same scenarios visually. Start with the bad citation: a generated draft is not an approved artifact. Show the rejected reviewer checkpoint, then recover from the writer stage without rerunning planning or research. The tradeoff is explicit: SQLite and fenced leases give durable, understandable single-machine coordination, not a distributed production queue.
+
 ## Architecture
 
 ```mermaid
@@ -78,7 +82,7 @@ Linux/macOS: export the same environment variables before starting. Strict liter
 
 ## Verification
 
-17 automated tests cover queue isolation and contention, fenced lease expiry, checkpoint restart, transient recovery, bad-citation blocking and explicit recovery, review/export boundaries, API lifecycle, fixture usage parsing, and fake localhost provider integration. See [verification output](docs/verification.md) and run `python demo.py` for a dependency-light walkthrough.
+17 automated tests cover queue isolation and contention, fenced lease expiry, checkpoint restart, transient recovery, bad-citation blocking and explicit recovery, review/export boundaries, API lifecycle, fixture usage parsing, and fake localhost provider integration. See [verification output](docs/verification.md) and run `python demo.py` for a dependency-light, self-checking walkthrough. Both commands are wired into the GitHub Actions workflow; the demo requires no model credentials.
 
 ## Inspiration and provenance
 
